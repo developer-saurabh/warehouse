@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JARVIS AI Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="hud"></div>
+
+<h1 class="title">AI Distance Prediction of WareHouses</h1>
+
+<div class="panel">
+
+  <button class="btn thor" onclick="loadLive()">⚡ Sync Live Location</button>
+  <br> <br><br>
+  <div id="fromLocation" class="from">Awaiting GPS Signal...</div>
+
+  <!-- 🔵 HOLOGRAM CARDS -->
+<div class="cards">
+  <div class="card">
+    <input id="w1" placeholder="Warehouse Alpha">
+    <div id="s1" class="suggestions"></div>
+  </div>
+
+  <div class="card">
+    <input id="w2" placeholder="Warehouse Beta">
+    <div id="s2" class="suggestions"></div>
+  </div>
+
+  <div class="card">
+    <input id="w3" placeholder="Warehouse Gamma">
+    <div id="s3" class="suggestions"></div>
+  </div>
+
+  <div class="card">
+    <input id="w4" placeholder="Warehouse Delta">
+    <div id="s4" class="suggestions"></div>
+  </div>
+
+  <div class="card">
+    <input id="w5" placeholder="Warehouse Omega">
+    <div id="s5" class="suggestions"></div>
+  </div>
+</div>
+
+<button class="btn calc" onclick="calculate()">🚀 Execute Analysis</button>
+
+<button class="btn calc" onclick="predictShortest()">🧠 Predict Shortest Route</button>
+
+
+  <div id="result" class="result"></div>
+
+</div>
+
+<script type="module" src="app.js"></script>
+
+</body>
+</html>

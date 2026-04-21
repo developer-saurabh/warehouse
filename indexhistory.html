@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>GPS Live Tracking Dashboard</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #111;
+      color: #fff;
+    }
+
+    #map {
+      width: 100vw;
+      height: 90vh;
+    }
+
+    #info {
+      height: 10vh;
+      padding: 10px;
+      font-size: 14px;
+      background: #222;
+      border-top: 1px solid #444;
+    }
+  </style>
+</head>
+
+<body>
+
+<h3 style="padding: 10px;">🚗 GPS Live Tracker</h3>
+<div id="map"></div>
+<div id="info">Waiting for GPS...</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDej3ZI1NjpZDkpFLSGYcI804jnMEn2FU4",
+  authDomain: "gsmgps-11d8f.firebaseapp.com",
+  databaseURL: "https://gsmgps-11d8f-default-rtdb.firebaseio.com",
+  projectId: "gsmgps-11d8f",
+  storageBucket: "gsmgps-11d8f.firebasestorage.app",
+  messagingSenderId: "158762298346",
+  appId: "1:158762298346:web:feb8352ffd800ea3d46093"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// 🌍 Map Init
+let map = L.map("map").setView([20.0, 79.0], 5);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "OpenStreetMap contributors"
+}).addTo(map);
+
+let marker = null;
+let polyline = L.polyline([], { color: "red", weight: 4 }).addTo(map);
+
+// 🔥 Tracking variables
+let lastPosition = null;
+let lastTime = null;
+let totalDistance = 0;
+
+// 🚀 Smooth animation
+function animateMarker(from, to, duration = 800) {
+  const start = performance.now();
+
+  function frame(time) {
+    const progress = Math.min((time - start) / duration, 1);
+
+    const lat = from[0] + (to[0] - from[0]) * progress;
+    const lng = from[1] + (to[1] - from[1]) * progress;
+
+    marker.setLatLng([lat, lng]);
+
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+// 📏 Distance calculator (Haversine)
+function calculateDistance(p1, p2) {
+  const R = 6371e3;
+  const φ1 = p1[0] * Math.PI/180;
+  const φ2 = p2[0] * Math.PI/180;
+  const Δφ = (p2[0]-p1[0]) * Math.PI/180;
+  const Δλ = (p2[1]-p1[1]) * Math.PI/180;
+
+  const a =
+    Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+    Math.cos(φ1) * Math.cos(φ2) *
+    Math.sin(Δλ/2) * Math.sin(Δλ/2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c;
+}
+
+// 📊 Update stats
+function updateStats(newPos, d) {
+  let speed = 0;
+
+  if (lastPosition && lastTime) {
+    const distance = calculateDistance(lastPosition, newPos);
+    const timeDiff = (Date.now() - lastTime) / 1000;
+
+    if (timeDiff > 0) {
+      speed = (distance / timeDiff) * 3.6;
+    }
+
+    totalDistance += distance;
+  }
+
+  lastTime = Date.now();
+
+  document.getElementById("info").innerHTML = `
+    📍 Lat: ${newPos[0].toFixed(5)} | Lng: ${newPos[1].toFixed(5)} <br>
+    🚀 Speed: ${speed.toFixed(2)} km/h <br>
+    📏 Distance: ${(totalDistance/1000).toFixed(2)} km <br>
+    🛰 Satellites: ${d.satellites} | ⛰ Alt: ${d.altitude}
+  `;
+}
+
+// 📡 Live GPS
+onValue(ref(db, "gps"), (snapshot) => {
+  const d = snapshot.val();
+
+  if (!d || d.lat == null || d.lng == null) return;
+
+  const lat = parseFloat(d.lat);
+  const lng = parseFloat(d.lng);
+
+  if (isNaN(lat) || isNaN(lng)) return;
+
+  const newPos = [lat, lng];
+
+  if (!marker) {
+    marker = L.marker(newPos).addTo(map);
+    map.setView(newPos, 16);
+    lastPosition = newPos;
+  } else {
+    animateMarker(lastPosition, newPos);
+    map.flyTo(newPos, map.getZoom(), { duration: 1 });
+    lastPosition = newPos;
+  }
+
+  updateStats(newPos, d);
+});
+
+// 🛣 Route history
+onValue(ref(db, "gps/history"), (snapshot) => {
+  const history = snapshot.val();
+  if (!history) return;
+
+  const points = [];
+
+  Object.keys(history).forEach((key) => {
+    const p = history[key];
+
+    if (p.lat != null && p.lng != null) {
+      const lat = parseFloat(p.lat);
+      const lng = parseFloat(p.lng);
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        points.push([lat, lng]);
+      }
+    }
+  });
+
+  if (points.length > 0) {
+    polyline.setLatLngs(points);
+  }
+});
+</script>
+
+</body>
+</html>

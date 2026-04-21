@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JARVIS AI System</title>
+
+  <style>
+body {
+  margin: 0;
+  background: #000; /* pure black base */
+  color: #00f7ff;
+  font-family: 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+
+    /* 🧠 GRID BACKGROUND */
+    .grid {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,255,255,0.05) 0px, transparent 2px, transparent 50px),
+        repeating-linear-gradient(90deg, rgba(0,255,255,0.05) 0px, transparent 2px, transparent 50px);
+      z-index: 0;
+    }
+
+    /* ⚡ SCAN LINE */
+    .scan {
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: cyan;
+      animation: scan 3s infinite;
+      z-index: 1;
+    }
+
+    @keyframes scan {
+      0% { top: 0%; opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { top: 100%; opacity: 0.2; }
+    }
+
+    /* 🔵 CENTER PANEL */
+    .center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 2;
+    }
+
+    /* 🔥 TITLE */
+    .title {
+      font-size: 42px;
+      text-shadow: 0 0 20px cyan, 0 0 40px #00f7ff;
+      letter-spacing: 2px;
+      animation: glow 2s infinite alternate;
+    }
+
+    @keyframes glow {
+      from { text-shadow: 0 0 10px cyan; }
+      to { text-shadow: 0 0 40px #00f7ff; }
+    }
+
+    /* 🧠 SUBTITLE */
+    .subtitle {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    /* ⚡ BUTTON */
+    .btn {
+      margin-top: 30px;
+      padding: 14px 28px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(45deg, #00f7ff, #3b82f6);
+      color: black;
+      cursor: pointer;
+      box-shadow: 0 0 20px cyan;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 40px cyan;
+    }
+
+    /* 🧠 LOG TERMINAL */
+    .logs {
+      position: absolute;
+      left: 20px;
+      bottom: 60px;
+      width: 400px;
+      height: 200px;
+      font-size: 12px;
+      color: #00f7ff;
+      font-family: monospace;
+      overflow: hidden;
+      opacity: 0.8;
+    }
+
+    /* 📡 STATUS PANEL */
+    .status {
+      position: absolute;
+      right: 20px;
+      bottom: 60px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .status span {
+      color: cyan;
+    }
+
+    /* 💡 FOOTER */
+    .footer {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="grid"></div>
+<div class="scan"></div>
+
+<div class="center">
+  <div class="title">Warehouse AI</div>
+  <div class="subtitle">IoT Enabled Supply Chain Intelligence System</div>
+
+  <button class="btn" onclick="launch()">⚡ Launch System</button>
+</div>
+
+<!-- 🧠 BOOT LOGS -->
+<div class="logs" id="logs"></div>
+
+<!-- 📡 STATUS -->
+<div class="status">
+  <div>🧠 AI Core: <span id="aiStatus">Initializing...</span></div>
+  <div>📡 GPS: <span id="gpsStatus">Connecting...</span></div>
+  <div>🌐 Network: <span id="netStatus">Checking...</span></div>
+</div>
+
+<div class="footer">
+  Initializing AI Core • Connecting IoT Sensors • Calibrating Logistics Engine
+</div>
+
+<script>
+
+// 🧠 BOOT LOG LINES
+const bootLines = [
+  "Initializing JARVIS AI Core...",
+  "Loading neural modules...",
+  "Connecting to IoT sensors...",
+  "Establishing GPS link...",
+  "Fetching satellite data...",
+  "Calibrating logistics engine...",
+  "Analyzing route intelligence...",
+  "System ready."
+];
+
+let logIndex = 0;
+
+// ✍️ TYPE ANIMATION
+function typeLogs() {
+  if (logIndex >= bootLines.length) return;
+
+  const logs = document.getElementById("logs");
+  let line = bootLines[logIndex];
+  let charIndex = 0;
+
+  const interval = setInterval(() => {
+    logs.innerHTML += line[charIndex];
+    charIndex++;
+
+    if (charIndex >= line.length) {
+      clearInterval(interval);
+      logs.innerHTML += "<br>";
+      logIndex++;
+      setTimeout(typeLogs, 400);
+    }
+  }, 25);
+}
+
+// 📡 STATUS SIMULATION
+function updateStatus() {
+  setTimeout(() => {
+    document.getElementById("aiStatus").innerText = "Online";
+  }, 1000);
+
+  setTimeout(() => {
+    document.getElementById("gpsStatus").innerText = "Connected";
+  }, 2000);
+
+  setTimeout(() => {
+    document.getElementById("netStatus").innerText = "Stable";
+  }, 3000);
+}
+
+// 🚀 LAUNCH SYSTEM
+function launch(){
+
+  // 🧠 create overlay
+  const overlay = document.createElement("div");
+  overlay.style.position = "fixed";
+  overlay.style.top = 0;
+  overlay.style.left = 0;
+  overlay.style.width = "100%";
+  overlay.style.height = "100%";
+  overlay.style.background = "radial-gradient(circle, rgba(0,255,255,0.2), black)";
+  overlay.style.zIndex = 999;
+  overlay.style.opacity = 0;
+  overlay.style.transition = "opacity 0.4s ease";
+
+  document.body.appendChild(overlay);
+
+  // ⚡ fade in
+  setTimeout(() => {
+    overlay.style.opacity = 1;
+  }, 50);
+
+  // 🚀 redirect
+  setTimeout(() => {
+    window.location.href = "distance.html";
+  }, 500);
+}
+
+// ▶️ START
+typeLogs();
+updateStatus();
+
+</script>
+
+</body>
+</html>

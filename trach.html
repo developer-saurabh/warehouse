@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Supply Chain Tracker</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body {
+      margin: 0;
+      background: #0f172a;
+      font-family: Arial;
+      color: white;
+    }
+
+    #map {
+      height: 88vh;
+    }
+
+    #info {
+      height: 12vh;
+      padding: 12px;
+      background: #111827;
+      border-top: 1px solid #333;
+      font-size: 14px;
+    }
+
+    /* 🔴 Pulsing vehicle */
+    .pulse {
+      width: 18px;
+      height: 18px;
+      background: red;
+      border-radius: 50%;
+      position: relative;
+    }
+
+    .pulse::after {
+      content: "";
+      width: 40px;
+      height: 40px;
+      position: absolute;
+      top: -11px;
+      left: -11px;
+      background: rgba(255,0,0,0.4);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+
+<h3 style="padding:10px;">🚚 AI Supply Chain Tracker</h3>
+
+<div id="map"></div>
+
+<div id="info">Loading route...</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+// 🔥 Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyDej3ZI1NjpZDkpFLSGYcI804jnMEn2FU4",
+  authDomain: "gsmgps-11d8f.firebaseapp.com",
+  databaseURL: "https://gsmgps-11d8f-default-rtdb.firebaseio.com",
+  projectId: "gsmgps-11d8f",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// 🌍 Map
+let map = L.map("map").setView([21.1, 79.0], 8);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+
+// 📍 Warehouses
+const warehouses = [
+  [21.1458, 79.0882],
+  [20.9350, 79.0140],
+  [20.7453, 78.6022],
+  [20.5486, 78.8397],
+  [19.9615, 79.2961]
+];
+
+// 📦 Markers
+warehouses.forEach((w, i) => {
+  L.marker(w).addTo(map).bindPopup("📦 Warehouse " + (i+1));
+});
+
+// 🚀 ROUTE
+let totalDistance = 0;
+let totalDuration = 0;
+
+async function drawRoute() {
+  const coords = warehouses.map(c => `${c[1]},${c[0]}`).join(";");
+
+  const res = await fetch(
+    `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`
+  );
+
+  const data = await res.json();
+
+  const route = data.routes[0];
+
+  const geo = route.geometry.coordinates.map(c => [c[1], c[0]]);
+
+  L.polyline(geo, { color: "#22c55e", weight: 5 }).addTo(map);
+
+  totalDistance = (route.distance / 1000).toFixed(2);
+  totalDuration = (route.duration / 60).toFixed(1);
+}
+
+drawRoute();
+
+// 🚗 Live vehicle marker
+let marker = null;
+
+// 📡 Live tracking
+onValue(ref(db, "gps"), (snapshot) => {
+  const d = snapshot.val();
+  if (!d) return;
+
+  const lat = parseFloat(d.lat);
+  const lng = parseFloat(d.lng);
+
+  if (isNaN(lat) || isNaN(lng)) return;
+
+  const pos = [lat, lng];
+
+if (!marker) {
+  marker = L.circleMarker(pos, {
+    radius: 10,              // 👈 bigger
+    color: "#ff0000",
+    fillColor: "#ff0000",
+    fillOpacity: 1,
+    weight: 3               // 👈 border thickness
+  }).addTo(map);
+} else {
+  marker.setLatLng(pos);
+}
+
+  map.flyTo(pos, map.getZoom(), { duration: 1 });
+
+  // 🧠 AI status
+  let speed = d.speed || 0;
+  let status = "🛣 Moving";
+
+  if (speed === 0) status = "🛑 Stopped";
+  else if (speed < 15) status = "⚠️ Slow / Traffic";
+
+  // 📊 Clean UI (NO SPAM)
+  document.getElementById("info").innerHTML = `
+    🛣 Route: ${totalDistance} km &nbsp;&nbsp; | &nbsp;&nbsp; ⏱ ETA: ${totalDuration} mins <br>
+    📍 Location: ${lat.toFixed(5)}, ${lng.toFixed(5)} <br>
+    🚀 Speed: ${speed} km/h &nbsp;&nbsp; | &nbsp;&nbsp; 🧠 Status: ${status}
+  `;
+});
+</script>
+
+</body>
+</html>

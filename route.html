@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Route Optimization</title>
+<style>
+body { background:#0f172a; color:white; font-family:Arial; padding:30px; }
+.card { background:#1e293b; padding:20px; border-radius:12px; }
+</style>
+</head>
+
+<body>
+
+<h2>🚀 Route Optimization</h2>
+
+<div class="card">
+<button onclick="load()">Load Warehouses</button>
+<button onclick="optimize()">Optimize</button>
+<div id="res"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+const app = initializeApp({ databaseURL:"https://gsmgps-11d8f-default-rtdb.firebaseio.com" });
+const db = getDatabase(app);
+
+let w=[];
+
+window.load=async()=>{
+ const snap=await get(ref(db,"gps/history"));
+ w=Object.values(snap.val()).slice(0,5);
+}
+
+window.optimize=async()=>{
+ const coords=w.map(p=>`${p.lng},${p.lat}`).join(";");
+
+ const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}`);
+ const data=await res.json();
+
+ const dist=(data.routes[0].distance/1000).toFixed(2);
+ const time=(data.routes[0].duration/60).toFixed(1);
+
+ document.getElementById("res").innerHTML=
+ `Optimized Distance: ${dist} km <br> ETA: ${time} mins`;
+}
+</script>
+
+</body>
+</html>

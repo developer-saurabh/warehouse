@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Traffic Prediction</title>
+<style>
+body { background:#0f172a; color:white; font-family:Arial; padding:30px; }
+.card { background:#1e293b; padding:20px; border-radius:12px; }
+</style>
+</head>
+
+<body>
+
+<h2>🚦 Traffic Prediction</h2>
+
+<div class="card">
+<button onclick="traffic()">Check Traffic</button>
+<div id="res"></div>
+</div>
+
+<script>
+function traffic(){
+ let t=Math.random();
+
+ let status="🟢 Smooth";
+ if(t>0.7) status="🔴 Heavy Traffic";
+ else if(t>0.4) status="🟡 Moderate";
+
+ document.getElementById("res").innerHTML=`Traffic: ${status}`;
+}
+</script>
+
+</body>
+</html>

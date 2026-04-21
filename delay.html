@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Delay Prediction</title>
+<style>
+body { background:#0f172a; color:white; font-family:Arial; padding:30px; }
+.card { background:#1e293b; padding:20px; border-radius:12px; }
+</style>
+</head>
+
+<body>
+
+<h2>⏱ Delay Prediction</h2>
+
+<div class="card">
+<button onclick="predict()">Predict Delay</button>
+<div id="res"></div>
+</div>
+
+<script>
+function predict(){
+ let d = Math.random()*20;
+
+ let msg="On Time";
+ if(d>10) msg="High Delay";
+ else if(d>5) msg="Moderate Delay";
+
+ document.getElementById("res").innerHTML=
+ `Delay: ${d.toFixed(1)} mins (${msg})`;
+}
+</script>
+
+</body>
+</html>
