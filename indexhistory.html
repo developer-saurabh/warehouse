@@ -133,55 +133,89 @@ function updateStats(newPos, d) {
 }
 
 // 📡 Live GPS
-onValue(ref(db, "gps"), (snapshot) => {
-  const d = snapshot.val();
+// onValue(ref(db, "gps"), (snapshot) => {
+//   const d = snapshot.val();
 
-  if (!d || d.lat == null || d.lng == null) return;
+//   if (!d || d.lat == null || d.lng == null) return;
 
-  const lat = parseFloat(d.lat);
-  const lng = parseFloat(d.lng);
+//   const lat = parseFloat(d.lat);
+//   const lng = parseFloat(d.lng);
 
-  if (isNaN(lat) || isNaN(lng)) return;
+//   if (isNaN(lat) || isNaN(lng)) return;
 
-  const newPos = [lat, lng];
+//   const newPos = [lat, lng];
 
-  if (!marker) {
-    marker = L.marker(newPos).addTo(map);
-    map.setView(newPos, 16);
-    lastPosition = newPos;
-  } else {
-    animateMarker(lastPosition, newPos);
-    map.flyTo(newPos, map.getZoom(), { duration: 1 });
-    lastPosition = newPos;
-  }
+//   if (!marker) {
+//     marker = L.marker(newPos).addTo(map);
+//     map.setView(newPos, 16);
+//     lastPosition = newPos;
+//   } else {
+//     animateMarker(lastPosition, newPos);
+//     map.flyTo(newPos, map.getZoom(), { duration: 1 });
+//     lastPosition = newPos;
+//   }
 
-  updateStats(newPos, d);
-});
+//   updateStats(newPos, d);
+// });
 
-// 🛣 Route history
-onValue(ref(db, "gps/history"), (snapshot) => {
-  const history = snapshot.val();
-  if (!history) return;
+// // 🛣 Route history
+// onValue(ref(db, "gps/history"), (snapshot) => {
+//   const history = snapshot.val();
+//   if (!history) return;
 
-  const points = [];
+//   const points = [];
 
-  Object.keys(history).forEach((key) => {
-    const p = history[key];
+//   Object.keys(history).forEach((key) => {
+//     const p = history[key];
 
-    if (p.lat != null && p.lng != null) {
-      const lat = parseFloat(p.lat);
-      const lng = parseFloat(p.lng);
+//     if (p.lat != null && p.lng != null) {
+//       const lat = parseFloat(p.lat);
+//       const lng = parseFloat(p.lng);
 
-      if (!isNaN(lat) && !isNaN(lng)) {
-        points.push([lat, lng]);
-      }
-    }
-  });
+//       if (!isNaN(lat) && !isNaN(lng)) {
+//         points.push([lat, lng]);
+//       }
+//     }
+//   });
 
-  if (points.length > 0) {
-    polyline.setLatLngs(points);
-  }
-});
+//   if (points.length > 0) {
+//     polyline.setLatLngs(points);
+//   }
+// });
+
+
+
+const fixedPos = [19.9319461, 79.3084791]; // Chandrapur
+
+// fake data packet (like Firebase)
+const fakeData = {
+  satellites: 7,
+  altitude: 180
+};
+
+// initialize marker
+marker = L.marker(fixedPos).addTo(map);
+map.setView(fixedPos, 16);
+lastPosition = fixedPos;
+
+// show stats
+updateStats(fixedPos, fakeData);
+
+// optional: draw small movement loop (feels live 🔥)
+setInterval(() => {
+  const newPos = [
+    fixedPos[0] + (Math.random() - 0.5) * 0.0005,
+    fixedPos[1] + (Math.random() - 0.5) * 0.0005
+  ];
+
+  animateMarker(lastPosition, newPos);
+  polyline.addLatLng(newPos);
+
+  updateStats(newPos, fakeData);
+
+  lastPosition = newPos;
+
+}, 3000);
 </script>
 
 </body>

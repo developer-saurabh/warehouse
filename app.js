@@ -10,10 +10,32 @@ const db = getDatabase(app);
 let currentPos = null;
 
 // ⚡ LOAD GPS
+// window.loadLive = async () => {
+
+//   lightning();
+
+//   const snap = await get(ref(db,"gps/history"));
+//   const data = snap.val();
+
+//   const keys = Object.keys(data);
+//   const latest = data[keys[keys.length - 1]];
+
+//   const lat = parseFloat(latest.lat);
+//   const lng = parseFloat(latest.lng);
+
+//   currentPos = [lat, lng];
+
+//   const name = await reverseGeocode(currentPos);
+//   document.getElementById("fromLocation").innerHTML = name;
+// };
+
+// ⚡ LOAD GPS
 window.loadLive = async () => {
 
   lightning();
 
+  // ❌ DISABLED FIREBASE FETCH
+  /*
   const snap = await get(ref(db,"gps/history"));
   const data = snap.val();
 
@@ -24,9 +46,17 @@ window.loadLive = async () => {
   const lng = parseFloat(latest.lng);
 
   currentPos = [lat, lng];
+  */
 
-  const name = await reverseGeocode(currentPos);
-  document.getElementById("fromLocation").innerHTML = name;
+  // ✅ HARDCODED LOCATION
+  currentPos = [
+    19.9496,  // latitude
+    79.2952   // longitude
+  ];
+
+  // ✅ SHOW NAME DIRECTLY (no API needed)
+  document.getElementById("fromLocation").innerHTML =
+    "📍 Rajiv Gandhi College of Engineering, Research and Technology, Chandrapur";
 };
 
 // 🌍 GEOCODE
