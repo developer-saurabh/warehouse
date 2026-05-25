@@ -1,50 +1,626 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-<title>Route Optimization</title>
-<style>
-body { background:#0f172a; color:white; font-family:Arial; padding:30px; }
-.card { background:#1e293b; padding:20px; border-radius:12px; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Warehouse Route Optimization</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .title {
+            color: #38bdf8;
+            margin-bottom: 20px;
+            font-size: 38px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .source-box {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            margin-top: 15px;
+            font-size: 16px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        button {
+            margin-top: 20px;
+            background: #38bdf8;
+            color: black;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0ea5e9;
+        }
+
+        .result {
+            margin-top: 20px;
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 12px;
+            line-height: 2;
+            font-size: 16px;
+        }
+
+        .highlight {
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        #map {
+            height: 550px;
+            margin-top: 25px;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .loading {
+            color: #facc15;
+            font-size: 18px;
+        }
+
+        .success {
+            color: #4ade80;
+        }
+
+        .error {
+            color: #f87171;
+        }
+    </style>
 </head>
 
 <body>
 
-<h2>🚀 Route Optimization</h2>
+    <div class="container">
 
-<div class="card">
-<button onclick="load()">Load Warehouses</button>
-<button onclick="optimize()">Optimize</button>
-<div id="res"></div>
-</div>
+        <h1 class="title">🚚 Warehouse Route Optimization</h1>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+        <div class="card">
 
-const app = initializeApp({ databaseURL:"https://gsmgps-11d8f-default-rtdb.firebaseio.com" });
-const db = getDatabase(app);
+            <div class="source-box">
+                <h2>📍 Source Location</h2>
+                <p>Rajiv Gandhi College of Engineering, Chandrapur</p>
+            </div>
 
-let w=[];
+            <label>Enter Warehouse Destination</label>
 
-window.load=async()=>{
- const snap=await get(ref(db,"gps/history"));
- w=Object.values(snap.val()).slice(0,5);
-}
+            <input type="text"
+                id="destination"
+                placeholder="Example: Nagpur, Pune, Mumbai, IT Park Nagpur">
 
-window.optimize=async()=>{
- const coords=w.map(p=>`${p.lng},${p.lat}`).join(";");
+            <button onclick="optimizeRoute()">
+                Optimize Route
+            </button>
 
- const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}`);
- const data=await res.json();
+            <div id="result" class="result"></div>
 
- const dist=(data.routes[0].distance/1000).toFixed(2);
- const time=(data.routes[0].duration/60).toFixed(1);
+            <div id="map"></div>
 
- document.getElementById("res").innerHTML=
- `Optimized Distance: ${dist} km <br> ETA: ${time} mins`;
-}
-</script>
+        </div>
+
+    </div>
+
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+
+        /////////////////////////////////////////////////////////
+        // HARDCODED COLLEGE LOCATION
+        /////////////////////////////////////////////////////////
+
+        const college = {
+            name: "Rajiv Gandhi College of Engineering, Chandrapur",
+            lat: 19.9615,
+            lng: 79.2961
+        };
+
+        /////////////////////////////////////////////////////////
+        // MAP INITIALIZATION
+        /////////////////////////////////////////////////////////
+
+        const map = L.map('map').setView(
+            [college.lat, college.lng],
+            7
+        );
+
+        /////////////////////////////////////////////////////////
+        // MAP TILE
+        /////////////////////////////////////////////////////////
+
+        L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                attribution: '&copy; OpenStreetMap Contributors'
+            }
+        ).addTo(map);
+
+        /////////////////////////////////////////////////////////
+        // SOURCE MARKER
+        /////////////////////////////////////////////////////////
+
+        const collegeMarker =
+            L.marker([college.lat, college.lng])
+            .addTo(map)
+            .bindPopup("Rajiv Gandhi College of Engineering")
+            .openPopup();
+
+        /////////////////////////////////////////////////////////
+        // GLOBAL VARIABLES
+        /////////////////////////////////////////////////////////
+
+        let routeLine = null;
+        let warehouseMarker = null;
+
+        /////////////////////////////////////////////////////////
+        // MAIN FUNCTION
+        /////////////////////////////////////////////////////////
+
+        async function optimizeRoute() {
+
+            const destination =
+                document.getElementById("destination").value.trim();
+
+            const resultDiv =
+                document.getElementById("result");
+
+            /////////////////////////////////////////////////////
+            // VALIDATION
+            /////////////////////////////////////////////////////
+
+            if (destination === "") {
+
+                alert("Please enter warehouse destination");
+
+                return;
+            }
+
+            resultDiv.innerHTML =
+                `<div class="loading">
+                    ⏳ Optimizing route...
+                </div>`;
+
+            try {
+
+                /////////////////////////////////////////////////////
+                // GEOCODING API
+                /////////////////////////////////////////////////////
+
+                let destLat;
+                let destLng;
+
+                let geoUrl =
+                    `https://photon.komoot.io/api/?q=${encodeURIComponent(destination)}`;
+
+                let geoResponse =
+                    await fetch(geoUrl);
+
+                let geoData =
+                    await geoResponse.json();
+
+                console.log("Full Address Result:", geoData);
+
+                /////////////////////////////////////////////////////
+                // PINCODE FALLBACK
+                /////////////////////////////////////////////////////
+
+                if (
+                    !geoData.features ||
+                    geoData.features.length === 0
+                ) {
+
+                    const pinMatch =
+                        destination.match(/\b\d{6}\b/);
+
+                    if (pinMatch) {
+
+                        const pincode =
+                            pinMatch[0];
+
+                        geoUrl =
+                            `https://photon.komoot.io/api/?q=${pincode}`;
+
+                        geoResponse =
+                            await fetch(geoUrl);
+
+                        geoData =
+                            await geoResponse.json();
+
+                        console.log("Pincode Result:", geoData);
+                    }
+                }
+
+                /////////////////////////////////////////////////////
+                // FINAL CHECK
+                /////////////////////////////////////////////////////
+
+                if (
+                    !geoData.features ||
+                    geoData.features.length === 0
+                ) {
+
+                    resultDiv.innerHTML =
+                        `<div class="error">
+                            ❌ Location not found
+                        </div>`;
+
+                    return;
+                }
+
+                /////////////////////////////////////////////////////
+                // DESTINATION COORDINATES
+                /////////////////////////////////////////////////////
+
+                destLng =
+                    geoData.features[0].geometry.coordinates[0];
+
+                destLat =
+                    geoData.features[0].geometry.coordinates[1];
+
+                /////////////////////////////////////////////////////
+                // REMOVE OLD ROUTE
+                /////////////////////////////////////////////////////
+
+                if (routeLine) {
+
+                    map.removeLayer(routeLine);
+                }
+
+                if (warehouseMarker) {
+
+                    map.removeLayer(warehouseMarker);
+                }
+
+                /////////////////////////////////////////////////////
+                // DESTINATION MARKER
+                /////////////////////////////////////////////////////
+
+                warehouseMarker =
+                    L.marker([destLat, destLng])
+                    .addTo(map)
+                    .bindPopup(destination)
+                    .openPopup();
+
+                /////////////////////////////////////////////////////
+                // ROUTING API
+                /////////////////////////////////////////////////////
+
+                const routeUrl =
+                    `https://router.project-osrm.org/route/v1/driving/` +
+                    `${college.lng},${college.lat};` +
+                    `${destLng},${destLat}` +
+                    `?overview=full&geometries=geojson`;
+
+                const routeResponse =
+                    await fetch(routeUrl);
+
+                const routeData =
+                    await routeResponse.json();
+
+                console.log("Route Data:", routeData);
+
+                /////////////////////////////////////////////////////
+                // CHECK ROUTE
+                /////////////////////////////////////////////////////
+
+                if (
+                    !routeData.routes ||
+                    routeData.routes.length === 0
+                ) {
+
+                    resultDiv.innerHTML =
+                        `<div class="error">
+                            ❌ Route not available
+                        </div>`;
+
+                    return;
+                }
+
+                /////////////////////////////////////////////////////
+                // ROUTE DETAILS
+                /////////////////////////////////////////////////////
+
+                const route =
+                    routeData.routes[0];
+
+                const distanceKm =
+                    (route.distance / 1000).toFixed(2);
+
+                const durationMin =
+                    (route.duration / 60).toFixed(1);
+
+                /////////////////////////////////////////////////////
+                // LIVE FUEL PRICE API
+                /////////////////////////////////////////////////////
+
+                let fuelPricePerLitre = 106;
+
+                try {
+
+                    const fuelApi =
+                        await fetch(
+                            "https://api.allorigins.win/raw?url=https://daily.petrolpriceindia.com/api"
+                        );
+
+                    const fuelData =
+                        await fuelApi.json();
+
+                    console.log("Fuel API:", fuelData);
+
+                    ///////////////////////////////////////////////////
+                    // KEEP FALLBACK
+                    ///////////////////////////////////////////////////
+
+                    fuelPricePerLitre = 106;
+
+                } catch (err) {
+
+                    console.log("Fuel API Failed");
+
+                    fuelPricePerLitre = 106;
+                }
+
+                /////////////////////////////////////////////////////
+                // TRAFFIC PREDICTION
+                /////////////////////////////////////////////////////
+
+                let trafficLevel = "";
+                let trafficMultiplier = 1;
+                let delayMinutes = 0;
+
+                const currentHour =
+                    new Date().getHours();
+
+                /////////////////////////////////////////////////////
+                // PEAK HOURS
+                /////////////////////////////////////////////////////
+
+                if (
+                    (currentHour >= 8 && currentHour <= 11) ||
+                    (currentHour >= 17 && currentHour <= 21)
+                ) {
+
+                    trafficLevel =
+                        "🔴 Heavy Traffic";
+
+                    trafficMultiplier = 1.5;
+
+                    delayMinutes =
+                        Math.round(durationMin * 0.5);
+
+                }
+                else if (
+                    (currentHour >= 12 && currentHour <= 16)
+                ) {
+
+                    trafficLevel =
+                        "🟡 Medium Traffic";
+
+                    trafficMultiplier = 1.2;
+
+                    delayMinutes =
+                        Math.round(durationMin * 0.2);
+
+                }
+                else {
+
+                    trafficLevel =
+                        "🟢 Low Traffic";
+
+                    trafficMultiplier = 1;
+
+                    delayMinutes = 5;
+                }
+
+                /////////////////////////////////////////////////////
+                // UPDATED ETA
+                /////////////////////////////////////////////////////
+
+                const trafficAdjustedTime =
+                    (durationMin * trafficMultiplier)
+                    .toFixed(1);
+
+                /////////////////////////////////////////////////////
+                // FUEL CALCULATION
+                /////////////////////////////////////////////////////
+
+                const mileage = 4;
+
+                const fuelRequired =
+                    (distanceKm / mileage).toFixed(2);
+
+                /////////////////////////////////////////////////////
+                // EXTRA FUEL DUE TO TRAFFIC
+                /////////////////////////////////////////////////////
+
+                const adjustedFuel =
+                    (fuelRequired * trafficMultiplier)
+                    .toFixed(2);
+
+                /////////////////////////////////////////////////////
+                // FINAL FUEL COST
+                /////////////////////////////////////////////////////
+
+                const totalFuelCost =
+                    (
+                        adjustedFuel *
+                        fuelPricePerLitre
+                    ).toFixed(2);
+
+                /////////////////////////////////////////////////////
+                // DRAW POLYLINE
+                /////////////////////////////////////////////////////
+
+                const coordinates =
+                    route.geometry.coordinates.map(coord => [
+                        coord[1],
+                        coord[0]
+                    ]);
+
+                routeLine = L.polyline(
+                    coordinates,
+                    {
+                        color: "cyan",
+                        weight: 5
+                    }
+                ).addTo(map);
+
+                /////////////////////////////////////////////////////
+                // AUTO ZOOM
+                /////////////////////////////////////////////////////
+
+                map.fitBounds(
+                    routeLine.getBounds()
+                );
+
+                /////////////////////////////////////////////////////
+                // RESULTS
+                /////////////////////////////////////////////////////
+
+                resultDiv.innerHTML = `
+
+                    <h2 class="success">
+                        ✅ Route Optimization Completed
+                    </h2>
+
+                    <hr style="margin:15px 0;">
+
+                    <p>
+                        <span class="highlight">
+                            📍 Source:
+                        </span>
+                        Rajiv Gandhi College of Engineering
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            🏭 Warehouse:
+                        </span>
+                        ${destination}
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            📏 Distance:
+                        </span>
+                        ${distanceKm} km
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            ⏱ Base ETA:
+                        </span>
+                        ${durationMin} mins
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            🚦 Traffic Prediction:
+                        </span>
+                        ${trafficLevel}
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            ⌛ Delay Prediction:
+                        </span>
+                        ${delayMinutes} mins
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            🚚 Final ETA:
+                        </span>
+                        ${trafficAdjustedTime} mins
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            ⛽ Fuel Required:
+                        </span>
+                        ${adjustedFuel} Litres
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            🌍 Fuel Price:
+                        </span>
+                        ₹${fuelPricePerLitre}/L
+                    </p>
+
+                    <p>
+                        <span class="highlight">
+                            💰 Estimated Fuel Cost:
+                        </span>
+                        ₹${totalFuelCost}
+                    </p>
+
+                `;
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Error loading route optimization data
+                    </div>
+                `;
+            }
+        }
+
+    </script>
 
 </body>
+
 </html>
